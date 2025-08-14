@@ -1,0 +1,109 @@
+<?php
+declare(strict_types=1);
+
+namespace App\repositories;
+
+use App\interfaces\RepositoryInterface;
+use App\config\Database;
+use App\entities\ProductoFisico;
+use PDO;
+use InvalidArgumentException; 
+
+class ProductoFisicoRepository implements RepositoryInterface
+{
+    private PDO $connection;
+
+    public function __construct()
+    {
+        $this->connection = Database::getConnection();
+    }
+
+    public function create(object $entity): bool
+    {
+        if (!$entity instanceof ProductoFisico) {
+            throw new \InvalidArgumentException('Entity must be an instance of ProductoFisico');
+        }
+
+        $sql = "INSERT INTO producto_fisico (nombre, descripcion, precioUnitario, stock, idCategoria, peso, alto, ancho, profundidad) 
+                VALUES (:nombre, :descripcion, :precioUnitario, :stock, :idCategoria, :peso, :alto, :ancho, :profundidad)";
+        $stmt = $this->connection->prepare($sql);
+
+        return $stmt->execute([
+            ':nombre' => $entity->getNombre(),
+            ':descripcion' => $entity->getDescripcion(),
+            ':precioUnitario' => $entity->getPrecioUnitario(),
+            ':stock' => $entity->getStock(),
+            ':idCategoria' => $entity->getIdCategoria(),
+            ':peso' => $entity->getPeso(),
+            ':alto' => $entity->getAlto(),
+            ':ancho' => $entity->getAncho(),
+            ':profundidad' => $entity->getProfundidad()
+        ]);
+    }
+
+    public function findById(int $id): ?object
+    {
+        $sql = "SELECT * FROM producto_fisico WHERE id=:id";
+        $stmt = $this->connection->prepare($sql);
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch();
+        return $row ? $this->hydrate($row) : null;
+    }
+
+
+    public function update(object $entity): bool
+    {
+        if (!$entity instanceof ProductoFisico) {
+            throw new \InvalidArgumentException('Entity must be an instance of ProductoFisico');
+        }
+
+        $sql = "UPDATE producto_fisico SET nombre=:nombre, descripcion=:descripcion, precioUnitario=:precioUnitario, stock=:stock, idCategoria=:idCategoria, peso=:peso, alto=:alto, ancho=:ancho, profundidad=:profundidad WHERE id=:id";
+        $stmt = $this->connection->prepare($sql);
+
+        return $stmt->execute([
+            ':nombre' => $entity->getNombre(),
+            ':descripcion' => $entity->getDescripcion(),
+            ':precioUnitario' => $entity->getPrecioUnitario(),
+            ':stock' => $entity->getStock(),
+            ':idCategoria' => $entity->getIdCategoria(),
+            ':peso' => $entity->getPeso(),
+            ':alto' => $entity->getAlto(),
+            ':ancho' => $entity->getAncho(),
+            ':profundidad' => $entity->getProfundidad(),
+            ':id' => $entity->getId()
+        ]);
+    }
+
+    public function delete(int $id): bool
+    {
+        $sql = "DELETE FROM producto_fisico WHERE id=:id";
+        $stmt = $this->connection->prepare($sql);
+
+        return $stmt->execute([':id' => $id]);
+    }
+
+    public function findAll(): array
+    {
+        $sql = "SELECT * FROM producto_fisico";
+        $stmt = $this->connection->query($sql);
+        $rows = $stmt->fetchAll();
+        return array_map(fn($row) => $this->hydrate($row), $rows);
+    }
+
+private function hydrate(array $row): ProductoFisico
+{
+    return new ProductoFisico(
+        (int)($row['id'] ?? 0), 
+        (string)($row['nombre'] ?? ''), 
+        (string)($row['descripcion'] ?? ''),
+        (float)($row['precioUnitario'] ?? 0.0), 
+        (int)($row['stock'] ?? 0), 
+        (int)($row['idCategoria'] ?? 0), 
+        (float)($row['peso'] ?? 0.0), 
+        (float)($row['alto'] ?? 0.0),
+        (float)($row['ancho'] ?? 0.0), 
+        (float)($row['profundidad'] ?? 0.0), 
+        (string)($row['urlImagen'] ?? '') 
+    );
+}
+}
